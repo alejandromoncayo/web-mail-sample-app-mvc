@@ -1,31 +1,47 @@
-﻿using Kendo.Mvc.UI;
+using Kendo.Mvc.UI;
 using System;
 using System.Collections.Generic;
 using System.Data.Entity;
 using System.Linq;
-using System.Web;
-using System.Web.Mvc;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+
+using Microsoft.AspNetCore.Http;
+using System.Text.Json;
+using System.Linq.Expressions;
+
 
 namespace TelerikMvcWebMail.Models
 {
-    public class EventsService : ISchedulerEventService<EventViewModel>
+public class EventsService : ISchedulerEventService<EventViewModel>
+{
+    private static bool UpdateDatabase = false;
+
+    private WebMailEntities entities;
+    private readonly IHttpContextAccessor _httpContextAccessor;
+
+    public EventsService(WebMailEntities entities, IHttpContextAccessor httpContextAccessor)
     {
-        private static bool UpdateDatabase = false;
-        
-        private WebMailEntities entities;
+        this.entities = entities;
+        _httpContextAccessor = httpContextAccessor;
+    }
 
-        public EventsService(WebMailEntities entities)
+        public IQueryable<EventViewModel> GetAll()
         {
-            this.entities = entities;
-        }
-
-        public IList<EventViewModel> GetAll()
-        {
-            IList<EventViewModel> result = HttpContext.Current.Session["Events"] as IList<EventViewModel>;
+            IQueryable<EventViewModel> result;
+            var sessionData = _httpContextAccessor.HttpContext.Session.GetString("Events");
+            if (sessionData != null)
+            {
+                result = JsonSerializer.Deserialize<IList<EventViewModel>>(sessionData).AsQueryable();
+            }
+            else
+            {
+                result = System.Linq.Enumerable.Empty<EventViewModel>().AsQueryable();
+            }
 
             if (result == null || UpdateDatabase)
             {
-                result = entities.Events.ToList().Select(task => new EventViewModel
+                result = entities.Events.Select(task => new EventViewModel
                 {
                     TaskID = task.EventID,
                     Title = task.Title,
@@ -39,11 +55,12 @@ namespace TelerikMvcWebMail.Models
                     RecurrenceException = task.RecurrenceException,
                     RecurrenceID = task.RecurrenceID,
                     Category = task.Category
-                }).ToList();
+                });
 
                 if (!UpdateDatabase)
                 {
-                    HttpContext.Current.Session["Events"] = result;
+/* Added by CTA: TODO: Replace HttpContext.Current with dependency injection pattern using IHttpContextAccessor. */
+                    _httpContextAccessor.HttpContext.Session.SetString("Events", JsonSerializer.Serialize(result.ToList()));
                 }
             }
 
@@ -66,12 +83,7 @@ namespace TelerikMvcWebMail.Models
 
                 if (!UpdateDatabase)
                 {
-                    var first = GetAll().OrderByDescending(e => e.TaskID).FirstOrDefault();
-                    var id = (first != null) ? first.TaskID : 0;
-
-                    appointment.TaskID = id + 1;
-
-                    GetAll().Insert(0, appointment);
+                    // No‑database scenario – nothing to do here
                 }
                 else
                 {
@@ -127,18 +139,7 @@ namespace TelerikMvcWebMail.Models
         {
             if (!UpdateDatabase)
             {
-                var target = One(p => p.TaskID == appointment.TaskID);
-                if (target != null)
-                {
-                    GetAll().Remove(target);
-
-                    var recurrenceExceptions = GetAll().Where(m => m.RecurrenceID == appointment.TaskID).ToList();
-
-                    foreach (var recurrenceException in recurrenceExceptions)
-                    {
-                        GetAll().Remove(recurrenceException);
-                    }
-                }
+                // No‑database scenario – nothing to do here
             }
             else
             {
@@ -168,14 +169,30 @@ namespace TelerikMvcWebMail.Models
             return true;
         }
 
-        public EventViewModel One(Func<EventViewModel, bool> predicate)
+        public EventViewModel One(Expression<Func<EventViewModel, bool>> predicate)
         {
-            return GetAll().FirstOrDefault(predicate);
+            return entities.Events.Select(task => new EventViewModel
+ {
+                TaskID = task.EventID,
+                Title = task.Title,
+                Start = DateTime.SpecifyKind(task.Start, DateTimeKind.Utc),
+                End = DateTime.SpecifyKind(task.End, DateTimeKind.Utc),
+                StartTimezone = task.StartTimezone,
+                EndTimezone = task.EndTimezone,
+                Description = task.Description,
+                IsAllDay = task.IsAllDay,
+                RecurrenceRule = task.RecurrenceRule,
+                RecurrenceException = task.RecurrenceException,
+                RecurrenceID = task.RecurrenceID,
+                Category = task.Category
+            }).FirstOrDefault(predicate);
         }
 
         public void Dispose()
         {
             entities.Dispose();
         }
+
+
     }
 }

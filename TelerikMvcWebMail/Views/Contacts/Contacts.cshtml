@@ -1,4 +1,4 @@
-﻿@using TelerikMvcWebMail.Models
+@using TelerikMvcWebMail.Models
 
 @{
     ViewBag.Title = "Contact";
@@ -8,7 +8,7 @@
     <link type="text/css" href="@Url.Content("~/Content/contacts.css")" rel="stylesheet" />
 }
 
-@Scripts.Render("~/Scripts/contacts.js")
+<script src="~/Scripts/contacts.js"></script>
 
 <script type="text/x-kendo-tmpl" id="single-contact-template">
     <div class="contact-view k-widget" uid="#: uid #">
@@ -62,10 +62,9 @@
             </span>
             @(Html.Kendo().ListView<TelerikMvcWebMail.Models.ContactViewModel>()
                 .Name("mainWidget")
-                .TagName("div")
                 .ClientTemplateId("single-contact-template")
                 .DataSource(dataSource => dataSource
-                    .Model(model => model.Id("EmployeeID"))
+                    .Ajax()
                     .Create(create => create.Action("Contacts_Create", "Contacts"))
                     .Read(read => read.Action("Contacts_Read", "Contacts"))
                     .Update(update => update.Action("Contacts_Update", "Contacts"))

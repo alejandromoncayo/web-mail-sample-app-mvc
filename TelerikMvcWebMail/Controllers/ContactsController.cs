@@ -1,22 +1,28 @@
-﻿using Kendo.Mvc.Extensions;
+using Kendo.Mvc.Extensions;
 using Kendo.Mvc.UI;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Web;
-using System.Web.Mvc;
 using TelerikMvcWebMail.Models;
+using Microsoft.AspNetCore.Mvc;
+
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.AspNetCore.Http;
+
 
 namespace TelerikMvcWebMail.Controllers
 {
     public class ContactsController : Controller
     {
         private ContactsService contactsService;
+        private readonly IHttpContextAccessor _httpContextAccessor;
 
-        public ContactsController()
+        public ContactsController(IHttpContextAccessor httpContextAccessor)
         {
-            contactsService = new ContactsService(new WebMailEntities());
+            _httpContextAccessor = httpContextAccessor;
+            contactsService = new ContactsService(new WebMailEntities(), _httpContextAccessor);
         }
 
         public ActionResult Index()
@@ -31,7 +37,7 @@ namespace TelerikMvcWebMail.Controllers
 
         public ActionResult Contacts_Read([DataSourceRequest] DataSourceRequest request)
         {
-            return Json(contactsService.Read().ToDataSourceResult(request), JsonRequestBehavior.AllowGet);
+            return Json(contactsService.Read().ToDataSourceResult(request));
         }
 
 
@@ -47,7 +53,7 @@ namespace TelerikMvcWebMail.Controllers
             }
         }
 
-        [AcceptVerbs(HttpVerbs.Post)]
+        [AcceptVerbs("Post")]
         public ActionResult Contacts_Create([DataSourceRequest] DataSourceRequest request, ContactViewModel contact)
         {
             var results = new List<ContactViewModel>();
@@ -64,7 +70,7 @@ namespace TelerikMvcWebMail.Controllers
             }
         }
 
-        [AcceptVerbs(HttpVerbs.Post)]
+        [AcceptVerbs("Post")]
         public ActionResult Contacts_Update([DataSourceRequest] DataSourceRequest request, ContactViewModel contact)
         {
             if (contact != null && ModelState.IsValid)
@@ -75,7 +81,7 @@ namespace TelerikMvcWebMail.Controllers
             return Json(ModelState.ToDataSourceResult());
         }
 
-        [AcceptVerbs(HttpVerbs.Post)]
+        [AcceptVerbs("Post")]
         public ActionResult Contacts_Destroy([DataSourceRequest] DataSourceRequest request, ContactViewModel contact)
         {
             if (contact != null)
@@ -96,7 +102,7 @@ namespace TelerikMvcWebMail.Controllers
                     // Some browsers send file names with full path.
                     // We are only interested in the file name.
                     var fileName = Path.GetFileName(file.FileName);
-                    var physicalPath = Path.Combine(Server.MapPath("~/App_Data"), fileName);
+                    var physicalPath = Path.Combine(Directory.GetCurrentDirectory(), "App_Data", fileName);
 
                     // The files are not actually saved in this demo
                     // file.SaveAs(physicalPath);
@@ -116,7 +122,7 @@ namespace TelerikMvcWebMail.Controllers
                 foreach (var fullName in fileNames)
                 {
                     var fileName = Path.GetFileName(fullName);
-                    var physicalPath = Path.Combine(Server.MapPath("~/App_Data"), fileName);
+                    var physicalPath = Path.Combine(Directory.GetCurrentDirectory(), "App_Data", fileName);
 
                     // TODO: Verify user permissions
 
@@ -140,7 +146,7 @@ namespace TelerikMvcWebMail.Controllers
                 Text = c.Email
             }).ToList();
 
-            return Json(result, JsonRequestBehavior.AllowGet);
+            return Json(result);
         }
     }
 }

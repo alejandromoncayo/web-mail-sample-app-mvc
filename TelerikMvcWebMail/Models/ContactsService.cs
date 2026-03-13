@@ -1,26 +1,32 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data.Entity;
 using System.Linq;
-using System.Web;
-using System.Web.Mvc;
+using Microsoft.AspNetCore.Mvc;
+
+using Microsoft.AspNetCore.Http;
+
 
 namespace TelerikMvcWebMail.Models
 {
     public class ContactsService
     {
         private WebMailEntities entities;
+        private readonly IHttpContextAccessor _httpContextAccessor;
 
         private static bool UpdateDatabase = false;
 
-        public ContactsService(WebMailEntities entities)
+        public ContactsService(WebMailEntities entities, IHttpContextAccessor httpContextAccessor)
         {
             this.entities = entities;
+            _httpContextAccessor = httpContextAccessor;
         }
 
         public IList<ContactViewModel> GetAll()
         {
-            IList<ContactViewModel> result = HttpContext.Current.Session["Contacts"] as IList<ContactViewModel>;
+            IList<ContactViewModel> result = _httpContextAccessor.HttpContext.Session.GetString("Contacts") is string contactsJson
+                ? Newtonsoft.Json.JsonConvert.DeserializeObject<IList<ContactViewModel>>(contactsJson)
+                : null;
 
             if (result == null || UpdateDatabase)
             {
@@ -39,7 +45,7 @@ namespace TelerikMvcWebMail.Models
 
                 if (!UpdateDatabase)
                 {
-                    HttpContext.Current.Session["Contacts"] = result;
+                    _httpContextAccessor.HttpContext.Session.SetString("Contacts", Newtonsoft.Json.JsonConvert.SerializeObject(result));
                 }
             }
 

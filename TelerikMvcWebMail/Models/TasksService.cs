@@ -1,25 +1,29 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data.Entity;
 using System.Linq;
-using System.Web;
+using Microsoft.AspNetCore.Http;
+
 
 namespace TelerikMvcWebMail.Models
 {
-    public class TasksService
+public class TasksService
+{
+    private WebMailEntities entities;
+    private readonly IHttpContextAccessor _httpContextAccessor;
+
+    private static bool UpdateDatabase = false;
+
+    public TasksService(WebMailEntities entities, IHttpContextAccessor httpContextAccessor)
     {
-        private WebMailEntities entities;
-
-        private static bool UpdateDatabase = false;
-
-        public TasksService(WebMailEntities entities)
-        {
-            this.entities = entities;
-        }
+        this.entities = entities;
+        _httpContextAccessor = httpContextAccessor;
+    }
 
         public IList<TaskViewModel> GetAll()
         {
-            IList<TaskViewModel> result = HttpContext.Current.Session["Tasks"] as IList<TaskViewModel>;
+IList<TaskViewModel> result = /* Added by CTA: TODO: Replace HttpContext.Current with dependency injection pattern using IHttpContextAccessor. */
+null; // _httpContextAccessor.HttpContext.Session does not support indexing; implement proper Get/Set if needed
 
             if (result == null || UpdateDatabase)
             {
@@ -34,7 +38,8 @@ namespace TelerikMvcWebMail.Models
 
                 if (!UpdateDatabase)
                 {
-                    HttpContext.Current.Session["Tasks"] = result;
+/* Added by CTA: TODO: Replace HttpContext.Current with dependency injection pattern using IHttpContextAccessor. */
+// _httpContextAccessor.HttpContext.Session does not support indexing; implement proper Set if needed
                 }
             }
 

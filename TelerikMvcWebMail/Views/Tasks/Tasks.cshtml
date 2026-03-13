@@ -1,4 +1,4 @@
-﻿@{
+@{
     ViewBag.Title = "Task";
 }
 
@@ -6,7 +6,7 @@
     <link type="text/css" href="@Url.Content("~/Content/tasks.css")" rel="stylesheet" />
 }
 
-@Scripts.Render("~/Scripts/tasks.js")
+<script src="~/Scripts/tasks.js"></script>
 
 @model IEnumerable<TelerikMvcWebMail.Models.TaskViewModel>
 
@@ -28,7 +28,7 @@
                     .Title("")
                     .Width(40)
                     .ClientTemplate("<input type='checkbox' class='chkbx' />")
-                    .HeaderTemplate("<input type='checkbox' class='master-checkbox' />");
+                    .ClientHeaderTemplate("<input type='checkbox' class='master-checkbox' />");
                 columns.Bound(p => p.Subject)
                     .Title("Subject")
                     .HtmlAttributes(new { @class = "subject-col" });
