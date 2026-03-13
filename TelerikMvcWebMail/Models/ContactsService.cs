@@ -1,26 +1,40 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data.Entity;
 using System.Linq;
-using System.Web;
-using System.Web.Mvc;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Http;
+using System.Text.Json;
+
 
 namespace TelerikMvcWebMail.Models
 {
-    public class ContactsService
+public class ContactsService
+{
+    private WebMailEntities entities;
+    private readonly IHttpContextAccessor _httpContextAccessor;
+
+    private static bool UpdateDatabase = false;
+
+    public ContactsService(WebMailEntities entities, IHttpContextAccessor httpContextAccessor)
     {
-        private WebMailEntities entities;
-
-        private static bool UpdateDatabase = false;
-
-        public ContactsService(WebMailEntities entities)
-        {
-            this.entities = entities;
-        }
+        this.entities = entities;
+        _httpContextAccessor = httpContextAccessor;
+    }
 
         public IList<ContactViewModel> GetAll()
         {
-            IList<ContactViewModel> result = HttpContext.Current.Session["Contacts"] as IList<ContactViewModel>;
+            IList<ContactViewModel> result;
+            var session = _httpContextAccessor.HttpContext.Session;
+            var contactsJson = session.GetString("Contacts");
+            if (contactsJson != null)
+            {
+                result = JsonSerializer.Deserialize<IList<ContactViewModel>>(contactsJson);
+            }
+            else
+            {
+                result = null;
+            }
 
             if (result == null || UpdateDatabase)
             {
@@ -39,7 +53,8 @@ namespace TelerikMvcWebMail.Models
 
                 if (!UpdateDatabase)
                 {
-                    HttpContext.Current.Session["Contacts"] = result;
+                    /* Added by CTA: TODO: Replace HttpContext.Current with dependency injection pattern using IHttpContextAccessor. */
+_httpContextAccessor.HttpContext.Session.SetString("Contacts", JsonSerializer.Serialize(result));
                 }
             }
 

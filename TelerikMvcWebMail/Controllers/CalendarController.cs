@@ -1,11 +1,15 @@
-﻿using Kendo.Mvc.Extensions;
+using Kendo.Mvc.Extensions;
 using Kendo.Mvc.UI;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Web;
-using System.Web.Mvc;
 using TelerikMvcWebMail.Models;
+using Microsoft.AspNetCore.Mvc;
+
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+
 
 namespace TelerikMvcWebMail.Controllers
 {
@@ -13,9 +17,9 @@ namespace TelerikMvcWebMail.Controllers
     {
         private EventsService eventsService;
 
-        public CalendarController()
+        public CalendarController(IHttpContextAccessor httpContextAccessor)
         {
-            eventsService = new EventsService(new WebMailEntities());
+            eventsService = new EventsService(new WebMailEntities(), httpContextAccessor);
         }
 
         public ActionResult Index()

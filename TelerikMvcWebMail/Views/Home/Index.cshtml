@@ -1,4 +1,4 @@
-﻿@{
+@{
     ViewBag.Title = "Mail";
 }
 
@@ -76,7 +76,7 @@
                         .Width(60)
                         .Sortable(false)
                         .ClientTemplate("<input type='checkbox' class='chkbx' />")
-                        .HeaderTemplate("<input type='checkbox' class='master-checkbox' />");
+                        .ClientHeaderTemplate("<input type='checkbox' class='master-checkbox' />");
                     columns.Bound(p => p.From).Title("From");
                     columns.Bound(p => p.Subject).Title("Subject");
                     columns.Bound(p => p.Subject)
@@ -140,4 +140,4 @@
     </div>
 </section>
 
-@Scripts.Render("~/Scripts/mails.js")
+<script src="~/Scripts/mails.js"></script>

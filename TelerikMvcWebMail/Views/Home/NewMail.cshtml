@@ -1,9 +1,9 @@
-﻿@{
+@{
     ViewBag.Title = "NewMail";
 }
 
-@Styles.Render("~/Content/new.css")
-@Scripts.Render("~/Scripts/new-mail.js")
+<link rel="stylesheet" href="~/Content/new.css" />
+<script src="~/Scripts/new-mail.js"></script>
 
 <div class="toolbar">
     @(Html.Kendo().Menu()
@@ -19,16 +19,11 @@
         })
         .Events(e => e.Select("newMailMenuSelect"))
     )
-    @(Html.Kendo().Dialog()
+    @(Html.Kendo().Window()
         .Name("newMailDialog")
         .Visible(false)
-        .Title("")
-        .MaxWidth(400)
         .Title("Demo Application")
-        .Actions(actions =>
-        {
-            actions.Add().Text("OK").Primary(true);
-        })
+        .Width(400)
     )
 </div>
 <div class="inner-section">

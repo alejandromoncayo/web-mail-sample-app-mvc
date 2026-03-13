@@ -1,12 +1,16 @@
-﻿using Kendo.Mvc.Extensions;
+using Kendo.Mvc.Extensions;
 using Kendo.Mvc.UI;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Web;
-using System.Web.Mvc;
 using TelerikMvcWebMail.Models;
+using Microsoft.AspNetCore.Mvc;
+
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.AspNetCore.Http;
+
 
 namespace TelerikMvcWebMail.Controllers
 {
@@ -14,9 +18,9 @@ namespace TelerikMvcWebMail.Controllers
     {
         private TasksService tasksService;
 
-        public TasksController()
+        public TasksController(IHttpContextAccessor httpContextAccessor)
         {
-            tasksService = new TasksService(new WebMailEntities());
+            tasksService = new TasksService(new WebMailEntities(), httpContextAccessor);
         }
 
         public ActionResult Index()
@@ -31,10 +35,10 @@ namespace TelerikMvcWebMail.Controllers
 
         public ActionResult Tasks_Read([DataSourceRequest] DataSourceRequest request, string search)
         {
-            return Json(tasksService.Read().ToDataSourceResult(request), JsonRequestBehavior.AllowGet);
-        }      
+            return Json(tasksService.Read().ToDataSourceResult(request));
+        }
 
-        [AcceptVerbs(HttpVerbs.Post)]
+        [AcceptVerbs("Post")]
         public ActionResult Tasks_Destroy([DataSourceRequest] DataSourceRequest request, TaskViewModel task)
         {
             if (task != null)
@@ -45,7 +49,7 @@ namespace TelerikMvcWebMail.Controllers
             return Json(ModelState.ToDataSourceResult());
         }
 
-        [AcceptVerbs(HttpVerbs.Post)]
+        [AcceptVerbs("Post")]
         public ActionResult Tasks_Create(TaskViewModel task)
         {
             task.CreatedOn = DateTime.Now;

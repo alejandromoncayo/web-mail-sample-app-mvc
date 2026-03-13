@@ -1,12 +1,13 @@
-﻿using Kendo.Mvc.Extensions;
+using Kendo.Mvc.Extensions;
 using Kendo.Mvc.UI;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Web;
-using System.Web.Mvc;
 using TelerikMvcWebMail.Models;
+using Microsoft.AspNetCore.Mvc;
+
 
 namespace TelerikMvcWebMail.Controllers
 {
@@ -22,7 +23,7 @@ namespace TelerikMvcWebMail.Controllers
                     // Some browsers send file names with full path.
                     // We are only interested in the file name.
                     var fileName = Path.GetFileName(file.FileName);
-                    var physicalPath = Path.Combine(Server.MapPath("~/App_Data"), fileName);
+                    var physicalPath = Path.Combine(Url.Content("~/App_Data"), fileName);
 
                     // The files are not actually saved in this demo
                     // file.SaveAs(physicalPath);
@@ -42,7 +43,7 @@ namespace TelerikMvcWebMail.Controllers
                 foreach (var fullName in fileNames)
                 {
                     var fileName = Path.GetFileName(fullName);
-                    var physicalPath = Path.Combine(Server.MapPath("~/App_Data"), fileName);
+                    var physicalPath = Path.Combine(Url.Content("~/App_Data"), fileName);
 
                     // TODO: Verify user permissions
 

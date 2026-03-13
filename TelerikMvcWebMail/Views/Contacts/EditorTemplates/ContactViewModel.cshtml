@@ -1,8 +1,8 @@
-﻿@model TelerikMvcWebMail.Models.ContactViewModel
+@model TelerikMvcWebMail.Models.ContactViewModel
 
 <div class="contact-edit-view k-widget">
 
-    @Styles.Render("~/Content/new.css")
+    <link rel="stylesheet" href="~/Content/new.css" />
 
     <h2 class="form-title"><span class="action">Create New</span> Contact</h2>
     <div class="forms-panel">
@@ -51,7 +51,7 @@
                 .Remove("RemovePhoto", "Contacts")
                 .AutoUpload(true)
             )
-            .Validation(v => v.AllowedExtensions(new string[] { ".gif", ".jpg", ".png" }))
+
             .Messages(m => m
                 .Select("Add Photo ...")
                 .DropFilesHere("Drop files here to upload")

@@ -1,25 +1,39 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data.Entity;
 using System.Linq;
-using System.Web;
+using Microsoft.AspNetCore.Http;
+using System.Text.Json;
+
 
 namespace TelerikMvcWebMail.Models
 {
-    public class TasksService
+public class TasksService
+{
+    private WebMailEntities entities;
+    private readonly IHttpContextAccessor _httpContextAccessor;
+
+    private static bool UpdateDatabase = false;
+
+    public TasksService(WebMailEntities entities, IHttpContextAccessor httpContextAccessor)
     {
-        private WebMailEntities entities;
-
-        private static bool UpdateDatabase = false;
-
-        public TasksService(WebMailEntities entities)
-        {
-            this.entities = entities;
-        }
+        this.entities = entities;
+        _httpContextAccessor = httpContextAccessor;
+    }
 
         public IList<TaskViewModel> GetAll()
         {
-            IList<TaskViewModel> result = HttpContext.Current.Session["Tasks"] as IList<TaskViewModel>;
+            IList<TaskViewModel> result;
+            var session = _httpContextAccessor.HttpContext.Session;
+            var data = session.Get("Tasks");
+            if (data != null)
+            {
+                result = JsonSerializer.Deserialize<IList<TaskViewModel>>(data);
+            }
+            else
+            {
+                result = null;
+            }
 
             if (result == null || UpdateDatabase)
             {
@@ -34,7 +48,10 @@ namespace TelerikMvcWebMail.Models
 
                 if (!UpdateDatabase)
                 {
-                    HttpContext.Current.Session["Tasks"] = result;
+                    /* Added by CTA: TODO: Replace HttpContext.Current with dependency injection pattern using IHttpContextAccessor. */
+var options = new JsonSerializerOptions();
+var serialized = JsonSerializer.SerializeToUtf8Bytes(result, options);
+_httpContextAccessor.HttpContext.Session.Set("Tasks", serialized);
                 }
             }
 

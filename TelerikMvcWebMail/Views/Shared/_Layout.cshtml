@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
 <head>
     <title>WebMail, a Powerful ASP.NET MVC Sample App Demo | Telerik UI for ASP.NET MVC</title>
@@ -26,7 +26,9 @@
     <link rel="stylesheet" href="https://kendo.cdn.telerik.com/themes/12.2.3/bootstrap/bootstrap-main.css">
     <link href="https://fonts.googleapis.com/css?family=Roboto" rel="stylesheet">
 
-    @Styles.Render("~/Content/css")
+    <link rel="stylesheet" href="~/Content/common.css" />
+<link rel="stylesheet" href="~/Content/sidebar.css" />
+<link rel="stylesheet" href="~/Content/metroThemeCustomization.css" />
     @RenderSection("PageStyles", false)
     @RenderSection("PageStylesPartial", false)
 
@@ -47,12 +49,12 @@
         var forwardedHost = Context.Request.Headers["X-Forwarded-Host"];
         var forwardedProto = Context.Request.Headers["X-Forwarded-Proto"];
         var baseUrl =
-            (string.IsNullOrEmpty(forwardedProto) ? Context.Request.Url.Scheme : forwardedProto) + "://" +
-            (string.IsNullOrEmpty(forwardedHost) ? Context.Request.Url.Host : forwardedHost) +
+            (string.IsNullOrEmpty(forwardedProto) ? Context.Request.Scheme : (string)forwardedProto) + "://" +
+            (string.IsNullOrEmpty(forwardedHost) ? Context.Request.Host.Value : (string)forwardedHost) +
             Url.Content("~/");
     }
     <div id="BaseUrl" data-baseurl="@baseUrl"></div>
-    @Scripts.Render("~/Scripts/layout.js")
+    <script src="~/Scripts/layout.js"></script>
 
     <script id="button-template" type="text/x-kendo-template">
     </script>
@@ -62,13 +64,7 @@
         </div>
         <p class="name">Antonio Morandi</p>
         <p>antonio.morandi@progress.com</p>
-        @(Html.Kendo().Button()
-            .Name("signInButton")
-            .HtmlAttributes(new { @class = "k-primary" })
-            .Content("Sign Out")
-            .Events(ev => ev.Click("onClick"))
-            .ToClientTemplate()
-        )
+        <button class="k-button k-primary" onclick="onClick()">Sign Out</button>
     </script>
     <script type="text/kendo-ui" id="menu-item-template">
         <span>

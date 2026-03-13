@@ -1,25 +1,30 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data.Entity;
 using System.Linq;
-using System.Web;
+using Microsoft.AspNetCore.Http;
+using System.Text.Json;
+
 
 namespace TelerikMvcWebMail.Models
 {
-    public class MailsService
+public class MailsService
+{
+    private WebMailEntities entities;
+    private readonly IHttpContextAccessor _httpContextAccessor;
+
+    private static bool UpdateDatabase = false;
+
+    public MailsService(WebMailEntities entities, IHttpContextAccessor httpContextAccessor)
     {
-        private WebMailEntities entities;
-
-        private static bool UpdateDatabase = false;
-
-        public MailsService(WebMailEntities entities)
-        {
-            this.entities = entities;
-        }
+        this.entities = entities;
+        _httpContextAccessor = httpContextAccessor;
+    }
 
         public IList<MailViewModel> Read()
         {
-            IList<MailViewModel> result = HttpContext.Current.Session["Mails"] as IList<MailViewModel>;
+IList<MailViewModel> result = /* Added by CTA: TODO: Replace HttpContext.Current with dependency injection pattern using IHttpContextAccessor. */
+System.Text.Json.JsonSerializer.Deserialize<IList<MailViewModel>>(_httpContextAccessor.HttpContext.Session.GetString("Mails"));
 
             if (result == null || UpdateDatabase)
             {
@@ -38,7 +43,8 @@ namespace TelerikMvcWebMail.Models
 
                 if (!UpdateDatabase)
                 {
-                    HttpContext.Current.Session["Mails"] = result;
+                    /* Added by CTA: TODO: Replace HttpContext.Current with dependency injection pattern using IHttpContextAccessor. */
+_httpContextAccessor.HttpContext.Session.SetString("Mails", System.Text.Json.JsonSerializer.Serialize(result));
                 }
             }
 

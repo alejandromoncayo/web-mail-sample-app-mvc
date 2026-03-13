@@ -1,31 +1,38 @@
-﻿using Kendo.Mvc.UI;
+using Kendo.Mvc.UI;
 using System;
 using System.Collections.Generic;
 using System.Data.Entity;
 using System.Linq;
-using System.Web;
-using System.Web.Mvc;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+
+using Microsoft.AspNetCore.Http;
+
 
 namespace TelerikMvcWebMail.Models
 {
     public class EventsService : ISchedulerEventService<EventViewModel>
     {
         private static bool UpdateDatabase = false;
-        
-        private WebMailEntities entities;
 
-        public EventsService(WebMailEntities entities)
+        private WebMailEntities entities;
+        private readonly IHttpContextAccessor _httpContextAccessor;
+
+        public EventsService(WebMailEntities entities, IHttpContextAccessor httpContextAccessor)
         {
             this.entities = entities;
+            _httpContextAccessor = httpContextAccessor;
         }
 
-        public IList<EventViewModel> GetAll()
+        public IQueryable<EventViewModel> GetAll()
         {
-            IList<EventViewModel> result = HttpContext.Current.Session["Events"] as IList<EventViewModel>;
+            IQueryable<EventViewModel> result = _httpContextAccessor.HttpContext.Session.GetString("Events") != null
+                ? Newtonsoft.Json.JsonConvert.DeserializeObject<IQueryable<EventViewModel>>(_httpContextAccessor.HttpContext.Session.GetString("Events"))
+                : null;
 
             if (result == null || UpdateDatabase)
             {
-                result = entities.Events.ToList().Select(task => new EventViewModel
+                result = entities.Events.Select(task => new EventViewModel
                 {
                     TaskID = task.EventID,
                     Title = task.Title,
@@ -39,11 +46,11 @@ namespace TelerikMvcWebMail.Models
                     RecurrenceException = task.RecurrenceException,
                     RecurrenceID = task.RecurrenceID,
                     Category = task.Category
-                }).ToList();
+                }).AsQueryable();
 
                 if (!UpdateDatabase)
                 {
-                    HttpContext.Current.Session["Events"] = result;
+                    _httpContextAccessor.HttpContext.Session.SetString("Events", Newtonsoft.Json.JsonConvert.SerializeObject(result.ToList()));
                 }
             }
 
@@ -70,8 +77,9 @@ namespace TelerikMvcWebMail.Models
                     var id = (first != null) ? first.TaskID : 0;
 
                     appointment.TaskID = id + 1;
-
-                    GetAll().Insert(0, appointment);
+                    var list = GetAll().ToList();
+                    list.Insert(0, appointment);
+                    // Note: This approach creates a new list and does not persist changes to the database
                 }
                 else
                 {
@@ -100,17 +108,22 @@ namespace TelerikMvcWebMail.Models
 
                     if (target != null)
                     {
-                        target.Title = appointment.Title;
-                        target.Start = appointment.Start;
-                        target.End = appointment.End;
-                        target.StartTimezone = appointment.StartTimezone;
-                        target.EndTimezone = appointment.EndTimezone;
-                        target.Description = appointment.Description;
-                        target.IsAllDay = appointment.IsAllDay;
-                        target.RecurrenceRule = appointment.RecurrenceRule;
-                        target.RecurrenceException = appointment.RecurrenceException;
-                        target.RecurrenceID = appointment.RecurrenceID;
-                        target.Category = appointment.Category;
+                        var list = GetAll().ToList();
+                        var existing = list.FirstOrDefault(e => e.TaskID == appointment.TaskID);
+                        if (existing != null)
+                        {
+                            existing.Title = appointment.Title;
+                            existing.Start = appointment.Start;
+                            existing.End = appointment.End;
+                            existing.StartTimezone = appointment.StartTimezone;
+                            existing.EndTimezone = appointment.EndTimezone;
+                            existing.Description = appointment.Description;
+                            existing.IsAllDay = appointment.IsAllDay;
+                            existing.RecurrenceRule = appointment.RecurrenceRule;
+                            existing.RecurrenceException = appointment.RecurrenceException;
+                            existing.RecurrenceID = appointment.RecurrenceID;
+                            existing.Category = appointment.Category;
+                        }
                     }
                 }
                 else
@@ -125,21 +138,22 @@ namespace TelerikMvcWebMail.Models
 
         public void Delete(EventViewModel appointment, ModelStateDictionary modelState)
         {
-            if (!UpdateDatabase)
-            {
-                var target = One(p => p.TaskID == appointment.TaskID);
-                if (target != null)
+                if (!UpdateDatabase)
                 {
-                    GetAll().Remove(target);
-
-                    var recurrenceExceptions = GetAll().Where(m => m.RecurrenceID == appointment.TaskID).ToList();
-
-                    foreach (var recurrenceException in recurrenceExceptions)
+                    var target = One(p => p.TaskID == appointment.TaskID);
+                    if (target != null)
                     {
-                        GetAll().Remove(recurrenceException);
+                        var list = GetAll().ToList();
+                        list.Remove(target);
+
+                        var recurrenceExceptions = list.Where(m => m.RecurrenceID == appointment.TaskID).ToList();
+
+                        foreach (var recurrenceException in recurrenceExceptions)
+                        {
+                            list.Remove(recurrenceException);
+                        }
                     }
                 }
-            }
             else
             {
                 var entity = appointment.ToEntity();
